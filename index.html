@@ -14,7 +14,7 @@
     async function send() {
       const message = document.getElementById("msg").value;
 
-      const res = await fetch("https://script.google.com/macros/s/AKfycbwnZrHJVWj9c802o40ZcgadUabXvobbYoPqBzGONoMH_O-ReSv3n6z43LTlLvoJ5NTuOg/exec", {
+      const res = await fetch("https://script.google.com/macros/s/AKfycbxvxJUQATh4vaY4y8ufFN0xwlldLGhc-LNV7SiSqP91eHp_3-PipnDxKGhBp9S4wAEBXw/exec", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ message }),
