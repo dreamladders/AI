@@ -1,10 +1,10 @@
 <!DOCTYPE html>
 <html>
 <head>
-  <title>Gemini WebApp Demo</title>
+  <title>Gemini Chat Demo</title>
 </head>
 <body>
-  <h2>Ask Gemini</h2>
+  <h2>Chat with Gemini</h2>
   <input id="msg" placeholder="Enter your prompt"/>
   <button onclick="send()">Send</button>
 
@@ -14,14 +14,14 @@
     async function send() {
       const message = document.getElementById("msg").value;
 
-      const res = await fetch("https://script.google.com/macros/s/AKfycbwC9CT4gWexR0IlbCL8UBENuAhmLhgZITPVvdirktq10uXdW9lZ8kUBG34XnOrldWn_6w/exec", {
+      const res = await fetch("https://script.google.com/macros/s/AKfycbxxV2AH0a8e5tNVLdIF4BDr4PSorgoKOEqT3OREb6YK98gY4yKNH00V4zK-to-sCSlV/exec", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ message }),
       });
 
       const data = await res.json();
-      document.getElementById("reply").innerText = data.reply;
+      document.getElementById("reply").innerText = data.reply || "No response received.";
     }
   </script>
 </body>
