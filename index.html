@@ -1,28 +1,183 @@
 <!DOCTYPE html>
 <html>
 <head>
-  <title>Gemini WebApp Demo</title>
-</head>
-<body>
-  <h2>Ask Gemini</h2>
-  <input id="msg" placeholder="Enter your prompt"/>
-  <button onclick="send()">Send</button>
+  <title>Dream Ladders AI</title>
 
-  <p id="reply"></p>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 
-  <script>
-    async function send() {
-      const message = document.getElementById("msg").value;
+  <style>
+    body { margin:0; font-family:Arial; background:#f4f6f8; }
+    header { background:#0b1a2a; color:white; padding:15px; font-size:20px; }
 
-      const res = await fetch("https://script.google.com/macros/s/AKfycbwC9CT4gWexR0IlbCL8UBENuAhmLhgZITPVvdirktq10uXdW9lZ8kUBG34XnOrldWn_6w/exec", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ message }),
-      });
+    .container { display:flex; gap:20px; padding:20px; flex-wrap:wrap; }
 
-      const data = await res.json();
-      document.getElementById("reply").innerText = data.reply;
+    .left, .right {
+      background:white; padding:20px; border-radius:10px;
+      flex:1; min-width:300px;
+      box-shadow:0 2px 8px rgba(0,0,0,0.1);
     }
-  </script>
+
+    input, select, button {
+      width:100%; padding:10px; margin:8px 0;
+      border-radius:6px; border:1px solid #ccc;
+    }
+
+    button { background:#0b1a2a; color:white; cursor:pointer; }
+
+    .card { margin-top:15px; padding:15px; background:#fafafa; border-radius:8px; }
+
+    canvas { margin-top:15px; }
+  </style>
+</head>
+
+<body>
+
+<header>🏗️ Dream Ladders AI</header>
+
+<div class="container">
+
+<div class="left">
+  <h3>Inputs</h3>
+  <input id="area" placeholder="Area (sqft)">
+  <input id="floors" placeholder="Floors">
+  <select id="location">
+    <option>City</option>
+    <option>Village</option>
+  </select>
+
+  <button onclick="estimate()">Estimate</button>
+
+  <hr>
+
+  <input id="planInput" placeholder="2BHK under 1200 sqft">
+  <button onclick="generatePlan()">Generate Plan</button>
+
+  <hr>
+
+  <button onclick="startVoice()">🎤 Voice</button>
+  <button onclick="speak()">🔊 Speak</button>
+
+  <hr>
+
+  <button onclick="downloadPDF()">📄 Download PDF</button>
+</div>
+
+<div class="right">
+  <div id="output" class="card"></div>
+  <canvas id="chart"></canvas>
+  <canvas id="blueprint" width="400" height="400"></canvas>
+</div>
+
+</div>
+
+<script>
+const API_URL = "https://script.google.com/macros/s/AKfycbzL6LLlB6K5Nh4nHV1b-mxVd9O3rCskX8fZyOlcPggqo3U8GT2Z0BPriizvEhkWpWNRDQ/exec";
+let chart, latest = {};
+
+// ---------- ESTIMATE ----------
+async function estimate() {
+  const areaVal = Number(area.value);
+  const floorsVal = Number(floors.value);
+
+  if (!areaVal || !floorsVal) {
+    output.innerHTML = "Enter valid inputs";
+    return;
+  }
+
+  const res = await fetch(API_URL, {
+    method:"POST",
+    body: JSON.stringify({
+      type:"estimate",
+      area: areaVal,
+      floors: floorsVal,
+      location: location.value
+    })
+  });
+
+  const data = await res.json();
+
+  output.innerHTML = data.html;
+  latest = data;
+
+  drawChart(data.breakdown);
+}
+
+// ---------- CHART ----------
+function drawChart(b) {
+  const ctx = document.getElementById("chart");
+
+  if (chart) chart.destroy();
+
+  chart = new Chart(ctx, {
+    type:"bar",
+    data:{
+      labels:Object.keys(b),
+      datasets:[{ data:Object.values(b) }]
+    }
+  });
+}
+
+// ---------- PLAN ----------
+async function generatePlan() {
+  const res = await fetch(API_URL, {
+    method:"POST",
+    body: JSON.stringify({ type:"plan", input: planInput.value })
+  });
+
+  const data = await res.json();
+  drawBlueprint(data.rooms);
+}
+
+// ---------- BLUEPRINT ----------
+function drawBlueprint(rooms) {
+  const ctx = blueprint.getContext("2d");
+  ctx.clearRect(0,0,400,400);
+
+  const layout = [
+    {x:20,y:20,w:180,h:100,name:"Living"},
+    {x:210,y:20,w:150,h:100,name:"Kitchen"},
+    {x:20,y:130,w:150,h:100,name:"Bed1"},
+    {x:180,y:130,w:180,h:100,name:"Bed2"},
+    {x:120,y:240,w:120,h:80,name:"Bath"}
+  ];
+
+  layout.forEach(r=>{
+    ctx.strokeRect(r.x,r.y,r.w,r.h);
+    ctx.fillText(r.name,r.x+10,r.y+40);
+  });
+}
+
+// ---------- VOICE ----------
+function startVoice() {
+  const rec = new (webkitSpeechRecognition || SpeechRecognition)();
+  rec.start();
+
+  rec.onresult = e=>{
+    const nums = e.results[0][0].transcript.match(/\d+/g);
+    if (nums) {
+      area.value = nums[0];
+      floors.value = nums[1] || 1;
+    }
+    estimate();
+  };
+}
+
+function speak() {
+  speechSynthesis.speak(new SpeechSynthesisUtterance(output.innerText));
+}
+
+// ---------- PDF ----------
+function downloadPDF() {
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF();
+
+  doc.text("Dream Ladders Report",10,10);
+  doc.text(output.innerText,10,20);
+
+  doc.save("report.pdf");
+}
+</script>
+
 </body>
 </html>
